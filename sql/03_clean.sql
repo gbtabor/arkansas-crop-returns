@@ -11,8 +11,15 @@ CREATE TABLE clean.yields AS
 SELECT 
     year::INTEGER AS year
   , commodity_desc AS crop
-  , REPLACE(value, ',', '')::NUMERIC AS yield
-  , unit_desc AS unit
+ -- Rice yield comes in lb/acre but rice price is $/cwt, so convert yield to cwt (÷100)
+  , CASE 
+		WHEN commodity_desc = 'RICE' THEN ROUND(REPLACE(value, ',', '')::NUMERIC / 100, 1)
+		  ELSE REPLACE(value, ',', '')::NUMERIC
+	END AS yield
+  , CASE
+  		WHEN commodity_desc = 'RICE' THEN 'CWT / ACRE'
+		  ELSE unit_desc 
+	END AS unit
 FROM raw.nass
 WHERE reference_period_desc = 'YEAR'
 	AND short_desc IN (

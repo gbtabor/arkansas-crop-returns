@@ -3,7 +3,7 @@
 --Make a 'clean' schema (folder) for our data, unless it already exists
 CREATE SCHEMA IF NOT EXISTS clean;
 
---Drops the nass clean data table if it already exists
+--Drops the nass clean yield table if it already exists
 DROP TABLE IF EXISTS clean.yields;
 
 --Creates a clean table for our yield data
@@ -22,3 +22,24 @@ WHERE reference_period_desc = 'YEAR'
 		'COTTON, UPLAND - YIELD, MEASURED IN LB / ACRE'
 	)
 	AND year::INTEGER BETWEEN 2015 AND 2025;
+
+
+--Drops the nass clean price table if it already exists
+DROP TABLE IF EXISTS clean.prices;
+
+--Creates a clean table for our price data
+CREATE TABLE clean.prices AS
+SELECT
+    year::INTEGER AS year
+ , commodity_desc AS crop
+ , unit_desc AS unit
+ , REPLACE(value, ',', '')::NUMERIC AS price
+FROM raw.nass
+WHERE reference_period_desc = 'MARKETING YEAR'
+	AND short_desc IN (
+		'CORN, GRAIN - PRICE RECEIVED, MEASURED IN $ / BU',
+		'SOYBEANS - PRICE RECEIVED, MEASURED IN $ / BU',
+		'RICE - PRICE RECEIVED, MEASURED IN $ / CWT',
+		'COTTON, UPLAND - PRICE RECEIVED, MEASURED IN $ / LB'
+    )
+    	AND year::INTEGER BETWEEN 2015 AND 2025;

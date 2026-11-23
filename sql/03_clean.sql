@@ -50,3 +50,31 @@ WHERE reference_period_desc = 'MARKETING YEAR'
 		'COTTON, UPLAND - PRICE RECEIVED, MEASURED IN $ / LB'
     )
     	AND year::INTEGER BETWEEN 2015 AND 2025;
+
+--Drops the ers clean costs table if it already exists
+
+DROP TABLE IF EXISTS clean.costs;
+
+--Creates a clean table for our cost data
+
+CREATE TABLE clean.costs AS
+SELECT 
+    year::INTEGER AS year
+-- Rename crops to match NASS (e.g. ERS 'Soybean' -> 'SOYBEANS') so they can be joined
+  , CASE 
+      WHEN commodity = 'Soybean' THEN 'SOYBEANS'
+      ELSE UPPER(commodity)
+    END AS crop
+  , region
+  , value::NUMERIC AS operating_cost
+FROM raw.ers
+  WHERE item = 'Total, operating costs' 
+  AND year::INTEGER BETWEEN 2015 AND 2025
+  AND (
+-- Use the region closest to the Arkansas Delta for each crop
+-- (ERS has no Delta region for corn, so corn uses the U.S. total)
+         (commodity = 'Corn' AND region = 'U.S. total')
+      OR (commodity = 'Soybean' AND region = 'Mississippi Portal')
+      OR (commodity = 'Rice' AND region = 'Mississippi River Delta')
+      OR (commodity = 'Cotton' AND region = 'Mississippi Portal')
+  );

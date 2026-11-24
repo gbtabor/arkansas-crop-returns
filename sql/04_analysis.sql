@@ -69,3 +69,47 @@ SELECT
 	, ROUND(yield * price - prev_yield * prev_price, 2) AS revenue_change
 FROM lagged
 ORDER BY crop, year;
+
+
+-- Drop the corn sensitivity table if it already exists, so this file can be rerun
+DROP TABLE IF EXISTS analysis.corn_sensitivity;
+
+-- Corn sensitivity check: ERS has no Delta region for corn, so corn uses U.S. average costs,
+-- which likely understate Delta (mostly irrigated) corn costs. To estimate a Delta corn cost,
+-- apply the gap between Delta and U.S. soybean costs to corn two ways:
+--   dollar_adj: subtract the soybean dollar gap (Delta cost - U.S. cost) from corn's net return
+--   pct_adj:    scale corn's cost by the soybean cost ratio (Delta cost / U.S. cost)
+-- Together these give a range for corn's true net return per acre.
+CREATE TABLE analysis.corn_sensitivity AS
+WITH soy_delta AS (
+SELECT 
+  year::INTEGER AS year
+, value::NUMERIC AS soy_delta_cost
+FROM raw.ers
+WHERE commodity = 'Soybean'
+	AND region = 'Mississippi Portal'
+	AND item = 'Total, operating costs'
+	AND year::INTEGER BETWEEN 2015 AND 2025),
+
+soy_us AS (
+SELECT 
+  year::INTEGER AS year
+, value::NUMERIC AS soy_us_cost
+FROM raw.ers
+WHERE commodity = 'Soybean'
+	AND region = 'U.S. total'
+	AND item = 'Total, operating costs'
+	AND year::INTEGER BETWEEN 2015 AND 2025)
+
+SELECT 
+	  r.year
+	, r.net_return_per_acre AS corn_return_us_cost
+	, ROUND(r.net_return_per_acre - (d.soy_delta_cost - u.soy_us_cost), 2) AS corn_return_dollar_adj
+	, ROUND(r.revenue_per_acre - r.operating_cost * d.soy_delta_cost / u.soy_us_cost, 2) AS corn_return_pct_adj
+FROM analysis.returns AS r
+JOIN soy_delta AS d
+ ON r.year = d.year
+JOIN soy_us AS u
+ ON r.year = u.year
+WHERE r.crop = 'CORN'
+ORDER BY r.year;

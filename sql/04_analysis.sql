@@ -24,3 +24,20 @@ JOIN clean.costs AS c
 	ON  y.crop = c.crop
 	AND y.year = c.year
 ORDER BY y.crop, y.year;
+
+-- Drop the risk table if it already exists, so this file can be rerun
+DROP TABLE IF EXISTS analysis.risk;
+
+--  Risk summary by crop across 2015–2025: average net return, std dev, CV (std dev ÷ average),
+-- worst and best year, and number of years that lost money
+CREATE TABLE analysis.risk AS
+SELECT
+      crop
+    , ROUND(AVG(net_return_per_acre), 2) AS avg_return
+    , ROUND(STDDEV(net_return_per_acre), 2) AS std_dev
+    , ROUND(MIN(net_return_per_acre), 2) AS worst_year
+    , ROUND(MAX(net_return_per_acre), 2) AS best_year
+	, ROUND(STDDEV(net_return_per_acre) / AVG(net_return_per_acre), 2) AS cv
+	, SUM(CASE WHEN net_return_per_acre < 0 THEN 1 ELSE 0 END) AS losing_years
+FROM analysis.returns
+GROUP BY crop;

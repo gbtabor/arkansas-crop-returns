@@ -41,3 +41,31 @@ SELECT
 	, SUM(CASE WHEN net_return_per_acre < 0 THEN 1 ELSE 0 END) AS losing_years
 FROM analysis.returns
 GROUP BY crop;
+
+-- Drop the attribution table if it already exists, so this file can be rerun
+
+DROP TABLE IF EXISTS analysis.attribution;
+
+-- Splits each year's revenue change into yield (weather) and price (market) effects, midpoint method
+
+CREATE TABLE analysis.attribution AS
+WITH LAGGED AS (
+SELECT
+      crop
+    , year
+    , yield
+	, price
+    , LAG(yield) OVER (PARTITION BY crop ORDER BY year) AS prev_yield
+	, LAG(price) OVER (PARTITION BY crop ORDER BY year) AS prev_price
+FROM analysis.returns)
+
+SELECT 
+	  crop
+    , year
+    , yield
+	, price
+	, ROUND((yield - prev_yield) * (price + prev_price) / 2, 2) AS yield_effect
+	, ROUND((price - prev_price) * (yield + prev_yield) / 2, 2) AS price_effect
+	, ROUND(yield * price - prev_yield * prev_price, 2) AS revenue_change
+FROM lagged
+ORDER BY crop, year;

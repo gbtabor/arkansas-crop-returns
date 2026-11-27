@@ -51,4 +51,4 @@ arkansas-crop-returns/
 - Operating costs only; full-cost returns would be lower.
 
 ## About Me
-I'm a row crop farmer in Southeast Arkansas, growing corn, soybeans, and rice. I built this project to combine my farm background with data analysis skills in SQL, Python, and Power BI.
+I've run my own row crop operation in Southeast Arkansas for 10 years, growing corn, soybeans, and rice. I built this project to look at what drives farm profitability and risk, using SQL, Python, and Power BI. I'm looking for a data analyst role.
